@@ -1,0 +1,10 @@
+# Configuration du Worker (lue par Cloudflare lors du déploiement depuis GitHub).
+name = "appli-educative-sync"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Stockage KV : crée d'abord un namespace nommé SYNC dans le tableau de bord Cloudflare,
+# copie son identifiant, puis remplace la valeur ci-dessous (modifiable directement sur GitHub, sans PC).
+[[kv_namespaces]]
+binding = "SYNC"
+id = "REMPLACE_PAR_L_ID_DE_TON_KV"
