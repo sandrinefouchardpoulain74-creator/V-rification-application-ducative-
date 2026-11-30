@@ -1,65 +1,34 @@
-# Serveur de synchronisation — Application éducative
+# Serveur de synchronisation (compte chiffré) — Application éducative
 
-Petit serveur (Cloudflare **Workers**) pour deux fonctions **facultatives** de l'appli :
-la **synchronisation de la progression entre tes appareils** et les **défis entre amis**.
+Petit serveur **Cloudflare Workers** pour deux fonctions **facultatives** : la **synchronisation de la progression
+entre appareils via un compte (pseudo + mot de passe)** et les **défis entre amis**.
 
-Il ne stocke que du **chiffré** et des codes temporaires. Il ne reçoit **jamais** ta clé secrète,
-ton nom, ni la moindre donnée scolaire ou Pronote.
+Le serveur **ne peut jamais lire** ta progression : le mot de passe ne lui parvient pas, et il ne stocke que du
+**chiffré**. Aucun email, aucun nom, aucune donnée scolaire ou Pronote. Identifiant d'un compte = `SHA-256(pseudo)`.
 
-- `worker.js` — le code du serveur (rien à modifier).
-- `wrangler.toml` — la configuration (tu y colleras l'identifiant du KV).
+- `worker.js` — le code (rien à modifier).
+- `wrangler.toml` — la configuration (tu y colleras l'ID du KV).
 
----
+L'adresse du serveur est **déjà câblée dans l'appli** : l'élève n'a plus rien à coller, juste à créer un compte.
 
-## Déploiement **sans PC**, depuis ton téléphone (navigateur)
+## Stockage : **KV** (pas besoin de D1)
 
-Tout se fait sur **dash.cloudflare.com**. Compte **gratuit, sans carte bancaire**.
+Un seul namespace **KV** nommé **`SYNC`** suffit (celui que tu as déjà créé). Il garde, par compte, un sel, une
+empreinte d'authentification et le blob **chiffré** ; plus les sessions et, pour les amis, `{ pseudo, score }`.
 
-### 1) Créer le compte
-- Va sur **dash.cloudflare.com**, crée un compte (e-mail + mot de passe). Aucune carte demandée.
+## Déployer / mettre à jour, sans PC (navigateur)
 
-### 2) Créer la base **KV** (le stockage)
-- Menu **Storage & Databases → KV** (ou **Workers & Pages → KV**).
-- **Create a namespace**, nomme-le **`SYNC`**, valide.
-- Ouvre-le et **copie son ID** (une longue suite de lettres/chiffres).
+1. **Si ton Worker est connecté à ce dépôt GitHub** (Workers Builds) : chaque `push` ici le **redéploie tout seul**.
+   Rien à faire d'autre.
+2. **Si tu as collé le code à la main** : ouvre ton Worker sur dash.cloudflare.com → **Edit code**, efface tout,
+   **colle le nouveau `worker.js`**, **Deploy**.
+3. Vérifie que le **binding KV** existe toujours : Worker → **Settings → Bindings** → variable **`SYNC`** liée au
+   namespace `SYNC`. (Si tu déploies par Git, c'est `wrangler.toml` qui le déclare — colle l'ID du KV dedans.)
 
-### 3) Mettre l'ID dans `wrangler.toml`
-- Reviens sur **GitHub**, ouvre `wrangler.toml` dans ce dépôt, bouton **crayon (Edit)**.
-- Remplace `REMPLACE_PAR_L_ID_DE_TON_KV` par l'ID copié. **Commit**.
+## Gratuit, sans carte
 
-### 4) Déployer le Worker depuis GitHub
-- Cloudflare → **Workers & Pages → Create → Workers → Import a repository** (connexion à GitHub).
-- Choisis ce dépôt : **v-rification-application-ducative-**.
-- **Réglages de build** :
-  - **Type** : Worker
-  - **Root directory** (dossier racine) : `/` (laisse vide / la racine)
-  - **Build command** (commande de build) : *laisse vide*
-  - **Deploy command** (commande de déploiement) : `npx wrangler deploy`
-  - (Cloudflare lit `wrangler.toml` tout seul pour le reste, y compris le lien vers le KV `SYNC`.)
-- **Save and Deploy**. À la fin, Cloudflare affiche l'URL, du type
-  `https://appli-educative-sync.TON-COMPTE.workers.dev`.
+Oui : offre **Workers Free** (~100 000 requêtes/jour) + **KV** gratuit. Un usage perso est très loin des limites,
+et **aucune carte bancaire** n'est demandée.
 
-### 5) Brancher l'appli
-- Dans l'appli : **Réglages › Synchronisation**, colle cette URL, puis active la synchro
-  et lie tes appareils (QR code ou code à 6 chiffres). Pour les amis : **Réglages › Défis entre amis**.
-
----
-
-## Variante encore plus simple (copier-coller, sans build ni GitHub)
-
-Si l'import GitHub te paraît compliqué sur téléphone :
-1. Cloudflare → **Workers & Pages → Create → Workers → Start with Hello World → Deploy**.
-2. Ouvre le Worker → **Edit code**, efface tout, **colle le contenu de `worker.js`**, **Deploy**.
-3. Worker → **Settings → Bindings → Add → KV namespace** : variable **`SYNC`** → choisis le namespace `SYNC`. **Save**.
-4. Récupère l'URL `…workers.dev` et branche-la dans l'appli (étape 5 ci-dessus).
-
----
-
-## C'est bien gratuit ?
-
-Oui. L'offre **Workers Free** suffit très largement pour un usage perso et **ne demande aucune carte bancaire** :
-~100 000 requêtes/jour, et le stockage **KV** gratuit (lectures/écritures quotidiennes + 1 Go). Un ou deux
-appareils et quelques amis sont très loin de ces limites.
-
-Tu peux tout supprimer à tout moment (le Worker et le namespace KV) depuis le tableau de bord, et depuis
-l'appli (« Effacer mes données du serveur », « Me retirer »).
+Tu peux tout supprimer à tout moment (Worker + KV) depuis Cloudflare, et depuis l'appli
+(« Supprimer mon compte et mes données »).
